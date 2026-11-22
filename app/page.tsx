@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SearchBox } from "@/components/search-box";
+import { SiteHeader } from "@/components/site-header";
 
 /**
  * The opening screen is the search itself. An analyst arrives with a borrower
@@ -48,76 +49,143 @@ const STARTING_POINTS: { cik: string; ticker: string; name: string; why: string 
 
 export default function Home() {
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16 sm:py-24">
-      <header className="max-w-2xl">
-        <h1 className="text-ink text-[2.5rem] leading-[1.08] font-semibold tracking-[-0.02em] sm:text-[3.25rem]">
-          Read a borrower&rsquo;s credit
-          <br />
-          out of its own filings.
-        </h1>
-        <p className="text-ink-2 mt-5 max-w-xl text-[17px] leading-relaxed">
-          Enter a US public company. This pulls its last six years of audited figures
-          from SEC EDGAR, scores them on a corporate credit scorecard, and shows the
-          filing behind every number.
-        </p>
-      </header>
+    <>
+      <div className="home-container">
+        <SiteHeader>
+          <Link href="/upload" className="header-cta">
+            Score statements <span aria-hidden="true">↗</span>
+          </Link>
+        </SiteHeader>
 
-      <div className="mt-9 max-w-xl">
-        <SearchBox autoFocus />
-      </div>
+        <main>
+          <section className="home-hero">
+            <div className="hero-copy">
+              <p className="eyebrow"><span className="eyebrow-dot" /> CREDIT RESEARCH, GROUNDED IN FILINGS</p>
+              <h1>See the credit story behind the numbers.</h1>
+              <p className="hero-description">
+                A thoughtful first read on corporate credit, built from reported
+                financials and linked back to the source.
+              </p>
 
-      <p className="text-ink-2 mt-4 text-sm">
-        Not an SEC filer?{" "}
-        <Link href="/upload" className="text-ink font-medium underline">
-          Upload its financial statements
-        </Link>{" "}
-        and score them on the same scorecard.
-      </p>
+              <div className="hero-search">
+                <label htmlFor="borrower-search" className="search-label">
+                  Start with a public company
+                </label>
+                <SearchBox autoFocus inputId="borrower-search" />
+                <p className="search-hint">Search by company name or ticker. No account needed.</p>
+              </div>
 
-      <section className="mt-16">
-        <h2 className="text-ink-2 text-sm font-medium">
-          Six borrowers that each break the scorecard in a different way
-        </h2>
-        <ul className="mt-4 grid gap-x-10 gap-y-0 sm:grid-cols-2">
-          {STARTING_POINTS.map((c) => (
-            <li key={c.cik} className="border-line border-t">
-              <Link
-                href={`/company/${c.cik}`}
-                className="group block py-4"
-              >
-                <span className="flex items-baseline gap-2.5">
-                  <span className="text-ink text-[15px] font-medium group-hover:underline">
-                    {c.name}
-                  </span>
-                  <span className="ident text-muted">{c.ticker}</span>
-                </span>
-                <span className="text-ink-2 mt-1 block text-sm leading-snug">
-                  {c.why}
-                </span>
+              <Link href="/upload" className="private-link">
+                Working with a private company? <span>Score its statements <span aria-hidden="true">→</span></span>
               </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </div>
 
-      <section className="border-line mt-16 border-t pt-6">
-        <h2 className="text-ink text-sm font-semibold">What this is and is not</h2>
-        <div className="prose-credit text-ink-2 mt-3">
-          <p>
-            The scorecard is calibrated to published agency median ratios for a
-            generalist corporate borrower. It is a starting view for an analyst, not a
-            validated internal rating model and not investment advice. Banks,
-            insurers, REITs, utilities and project finance borrowers each need their
-            own thresholds, and any real deployment has to re-fit the bands against
-            the lender&rsquo;s own default history.
-          </p>
-          <p>
-            It also sees only what a filer tags in XBRL. Debt maturity schedules,
-            covenant terms, guarantees, and off-balance-sheet exposure are in the
-            footnotes, and the tear sheet links out to them rather than guessing.
-          </p>
-        </div>
-      </section>
-    </main>
+            <div className="hero-visual" aria-label="How a filing becomes an analyst-ready credit view">
+              <div className="visual-orbit orbit-one" />
+              <div className="visual-orbit orbit-two" />
+              <div className="analysis-card">
+                <div className="analysis-card-top">
+                  <span className="analysis-card-icon" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                      <path d="M4 3.5h8l4 4v9H4v-13Z" stroke="currentColor" strokeWidth="1.4" />
+                      <path d="M12 3.8v4h3.8M7 11h6M7 14h4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                    </svg>
+                  </span>
+                  <span className="source-tag">SEC EDGAR</span>
+                </div>
+                <p className="analysis-overline">A clearer path from source to signal</p>
+                <div className="analysis-flow">
+                  <div className="flow-step">
+                    <span className="flow-number">01</span>
+                    <span><strong>Reported figures</strong><small>Six years of filed financials</small></span>
+                    <span className="flow-check" aria-hidden="true">✓</span>
+                  </div>
+                  <div className="flow-connector" />
+                  <div className="flow-step">
+                    <span className="flow-number">02</span>
+                    <span><strong>Credit scorecard</strong><small>Ratios, sector context, flags</small></span>
+                    <span className="flow-check" aria-hidden="true">✓</span>
+                  </div>
+                  <div className="flow-connector" />
+                  <div className="flow-step">
+                    <span className="flow-number">03</span>
+                    <span><strong>Source-linked view</strong><small>Trace each figure to its filing</small></span>
+                    <span className="flow-check" aria-hidden="true">↗</span>
+                  </div>
+                </div>
+                <div className="analysis-card-foot">
+                  <span className="foot-pulse" />
+                  <span>Built for a closer read, not a black box</span>
+                </div>
+              </div>
+              <span className="visual-note">From filing to first view</span>
+            </div>
+          </section>
+
+          <section className="proof-strip" aria-label="Analysis overview">
+            <div><strong>6 years</strong><span>of reported financials</span></div>
+            <div><strong>6 pillars</strong><span>in the credit scorecard</span></div>
+            <div><strong>Every figure</strong><span>traced to its source</span></div>
+            <p>ANALYST-READY, EVIDENCE-FIRST</p>
+          </section>
+
+          <section className="starting-section">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">EXPLORE THE SCORECARD</p>
+                <h2>Every balance sheet tells a different story.</h2>
+              </div>
+              <p>Start with a company where the context matters as much as the ratios.</p>
+            </div>
+            <ul className="company-grid">
+              {STARTING_POINTS.map((c, i) => (
+                <li key={c.cik}>
+                  <Link href={`/company/${c.cik}`} className="company-card">
+                    <span className="company-card-top">
+                      <span className="company-index">0{i + 1}</span>
+                      <span className="ident company-ticker">{c.ticker}</span>
+                    </span>
+                    <span className="company-name">{c.name}</span>
+                    <span className="company-why">{c.why}</span>
+                    <span className="company-arrow" aria-hidden="true">↗</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="private-banner">
+            <div className="private-banner-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none">
+                <rect x="4" y="4" width="32" height="32" rx="8" stroke="currentColor" />
+                <path d="M12 26V14h4v8h5v4h-9ZM23 14h5v4h-2v8h-4v-8h-2v-4h3Z" fill="currentColor" />
+              </svg>
+            </div>
+            <div>
+              <p className="eyebrow">FOR PRIVATE BORROWERS</p>
+              <h2>Bring your own statements.</h2>
+              <p>Map the rows, check the tie-outs, and run the same scorecard. Your file stays in your browser.</p>
+            </div>
+            <Link href="/upload" className="banner-button">Score statements <span aria-hidden="true">→</span></Link>
+          </section>
+
+          <section className="method-note">
+            <span className="method-icon" aria-hidden="true">i</span>
+            <p>
+              This is an indicative starting view, not a credit rating or investment advice.
+              The scorecard is calibrated to published agency medians and should be
+              considered alongside the filings, footnotes, and an analyst&rsquo;s judgment.
+            </p>
+            <span className="method-label">READ WITH CONTEXT</span>
+          </section>
+        </main>
+
+        <footer className="home-footer">
+          <Link href="/" className="footer-brand">Credit analysis</Link>
+          <span>Independent analysis. Traceable inputs.</span>
+          <Link href="/upload">Analyze private-company statements <span aria-hidden="true">↗</span></Link>
+        </footer>
+      </div>
+    </>
   );
 }
