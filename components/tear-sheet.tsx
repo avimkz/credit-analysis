@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import type { CreditReport } from "@/lib/analysis";
+import type { CreditReport, ScoredReport } from "@/lib/analysis";
 import type { Flag, FlagSeverity, PillarScore } from "@/lib/credit/scorecard";
 import { Sparkline, ScoreMeter } from "./charts";
 import { compactDate, formatByKind, money, multiple, percent, DASH } from "@/lib/format";
@@ -74,7 +74,7 @@ function SeverityGlyph({ severity }: { severity: Severity }) {
  * A grade is a claim, so the uncertainty behind it sits in the same block —
  * the notch applied, and how much of the scorecard had data behind it.
  */
-export function DeterminationStamp({ report }: { report: CreditReport }) {
+export function DeterminationStamp({ report }: { report: ScoredReport }) {
   const { assessment } = report;
   const { grade } = assessment;
   const notch = assessment.totalNotch;
@@ -180,10 +180,11 @@ export function DeterminationStamp({ report }: { report: CreditReport }) {
 
 /* ------------------------------------------------------------ stat tiles */
 
-export function HeadlineFigures({ report }: { report: CreditReport }) {
+export function HeadlineFigures({ report }: { report: ScoredReport }) {
   const { ratios, periods } = report;
   const latest = ratios[ratios.length - 1];
   const labels = ratios.map((r) => r.label);
+  const missing = report.source === "upload" ? "mapped" : "tagged";
 
   const tiles: {
     label: string;
@@ -207,7 +208,7 @@ export function HeadlineFigures({ report }: { report: CreditReport }) {
       footnote:
         periods[periods.length - 1].totalDebt !== null
           ? `${money(periods[periods.length - 1].totalDebt)} debt`
-          : "debt not tagged",
+          : `debt not ${missing}`,
     },
     {
       label: "EBITDA / interest",
@@ -216,7 +217,7 @@ export function HeadlineFigures({ report }: { report: CreditReport }) {
       kind: "x",
       footnote:
         latest.ebitdaToInterest === null
-          ? "no interest expense tagged"
+          ? `no interest expense ${missing}`
           : "cover on operating earnings",
     },
     {
@@ -227,7 +228,7 @@ export function HeadlineFigures({ report }: { report: CreditReport }) {
       footnote:
         periods[periods.length - 1].freeCashFlow !== null
           ? `${money(periods[periods.length - 1].freeCashFlow)} generated`
-          : "cash flow not tagged",
+          : `cash flow not ${missing}`,
     },
   ];
 
@@ -354,7 +355,7 @@ function PillarRow({ pillar }: { pillar: PillarScore }) {
   );
 }
 
-export function ScorecardView({ report }: { report: CreditReport }) {
+export function ScorecardView({ report }: { report: ScoredReport }) {
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -414,7 +415,7 @@ export function ScorecardView({ report }: { report: CreditReport }) {
  * they are stated rather than applied silently. An analyst who disagrees
  * with the classification needs to see it to disagree with it.
  */
-function CalibrationNote({ report }: { report: CreditReport }) {
+function CalibrationNote({ report }: { report: ScoredReport }) {
   const { sector, businessRiskNotch } = report.assessment;
   const rebased = report.assessment.pillars.flatMap((p) =>
     p.metrics.filter((m) => m.sectorAdjusted).map((m) => m.label),
@@ -455,8 +456,9 @@ function CalibrationNote({ report }: { report: CreditReport }) {
       {rebased.length > 0 && (
         <p className="text-muted mt-2 max-w-3xl text-xs leading-snug">
           Rebased: {rebased.join(", ")}. Each is marked in the tables below with
-          the reason. If this borrower is misclassified by its SIC code, these
-          thresholds are the wrong ones and the grade moves.
+          the reason. If this borrower is misclassified
+          {report.source === "upload" ? " by the sector chosen at upload" : " by its SIC code"},
+          these thresholds are the wrong ones and the grade moves.
         </p>
       )}
     </div>
@@ -521,7 +523,7 @@ export function FlagList({ flags }: { flags: Flag[] }) {
 
 /* ---------------------------------------------------------- written view */
 
-export function WrittenView({ report }: { report: CreditReport }) {
+export function WrittenView({ report }: { report: ScoredReport }) {
   const { commentary } = report;
   return (
     <div>
@@ -609,7 +611,7 @@ interface Row {
 /**
  * The full history, and the table view that backs every chart on the page.
  */
-export function RatioTable({ report }: { report: CreditReport }) {
+export function RatioTable({ report }: { report: ScoredReport }) {
   const { ratios, periods } = report;
 
   const rows: Row[] = [
@@ -655,8 +657,9 @@ export function RatioTable({ report }: { report: CreditReport }) {
     <div>
       <h2 className="text-ink text-xl font-semibold tracking-[-0.01em]">Ratio history</h2>
       <p className="text-muted mt-1 text-sm">
-        As filed, oldest year first. A dash means no candidate XBRL tag carried the
-        figure, not a zero.
+        {report.source === "upload"
+          ? "As submitted, oldest year first. A dash means no row was mapped to the figure, not a zero."
+          : "As filed, oldest year first. A dash means no candidate XBRL tag carried the figure, not a zero."}
       </p>
 
       <div className="mt-5 overflow-x-auto">

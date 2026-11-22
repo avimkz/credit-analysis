@@ -352,6 +352,13 @@ export function gradeFor(score: number): GradeBand {
 
 export type FlagSeverity = "good" | "warning" | "serious" | "critical";
 
+/**
+ * Where the figures came from. The scoring is identical either way; only the
+ * wording changes, because "no XBRL tag resolved" is a false explanation for
+ * a line the uploader simply did not map.
+ */
+export type DataSource = "sec" | "upload";
+
 export interface Flag {
   /** Stable identifier, so a sector profile can neutralize this flag. */
   id: string;
@@ -376,6 +383,7 @@ function buildFlags(
   history: RatioSet[],
   periods: AnnualPeriod[],
   sector: SectorProfile,
+  source: DataSource,
 ): Flag[] {
   const flags: Flag[] = [];
   const latest = history[history.length - 1];
@@ -416,7 +424,9 @@ function buildFlags(
       id: "ebitda-excludes-da",
       title: "EBITDA excludes depreciation",
       detail:
-        "No depreciation or amortisation tag resolved in the filings, so EBITDA here equals EBIT. Leverage is overstated and coverage understated against peers.",
+        source === "upload"
+          ? "No depreciation and amortisation line was mapped, so EBITDA here equals EBIT. Leverage is overstated and coverage understated against peers. Map the D&A line from the cash flow statement if the file has one."
+          : "No depreciation or amortisation tag resolved in the filings, so EBITDA here equals EBIT. Leverage is overstated and coverage understated against peers.",
       notch: 0,
     });
   }
@@ -425,9 +435,14 @@ function buildFlags(
     flags.push({
       severity: "serious",
       id: "no-debt-tag",
-      title: "Total debt could not be read from XBRL",
+      title:
+        source === "upload"
+          ? "No debt line was mapped"
+          : "Total debt could not be read from XBRL",
       detail:
-        "This filer reports debt under company-specific extension tags rather than standard us-gaap ones, which the SEC's company-facts API does not expose. Every leverage ratio is blank as a result. Read the balance sheet in the 10-K directly.",
+        source === "upload"
+          ? "Neither short-term nor long-term debt was mapped from the uploaded file, and the company was not marked as having no borrowings. Every leverage ratio is blank as a result."
+          : "This filer reports debt under company-specific extension tags rather than standard us-gaap ones, which the SEC's company-facts API does not expose. Every leverage ratio is blank as a result. Read the balance sheet in the 10-K directly.",
       notch: 0,
     });
   }
@@ -630,6 +645,7 @@ export function assess(
   history: RatioSet[],
   periods: AnnualPeriod[],
   sector: SectorProfile = GENERALIST,
+  source: DataSource = "sec",
 ): Assessment {
   const latest = history[history.length - 1];
   if (!latest) throw new Error("Cannot assess an empty financial history.");
@@ -687,7 +703,7 @@ export function assess(
       ? scoredPillars.reduce((s, p) => s + p.score! * p.weight, 0) / availablePillarWeight
       : 0;
 
-  const flags = buildFlags(history, periods, sector);
+  const flags = buildFlags(history, periods, sector, source);
   // Cap the downside so a pile-up of correlated flags cannot alone drive the
   // grade; cap the upside tighter, since good news rarely deserves notches.
   const rawNotch = flags.reduce((s, f) => s + f.notch, 0);
@@ -739,9 +755,12 @@ export function assess(
     noGradeHeading = "Debt not readable";
   } else if (dataCoverage < COVERAGE_FLOOR) {
     noGradeReason =
-      "Too little of the scorecard resolved from the filings for a grade to " +
-      "carry meaning.";
-    noGradeHeading = "Too little filed data";
+      source === "upload"
+        ? "Too few scorecard lines were mapped from the uploaded statements " +
+          "for a grade to carry meaning."
+        : "Too little of the scorecard resolved from the filings for a grade " +
+          "to carry meaning.";
+    noGradeHeading = source === "upload" ? "Too little mapped data" : "Too little filed data";
   }
 
   return {

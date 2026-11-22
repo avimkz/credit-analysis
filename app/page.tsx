@@ -66,6 +66,14 @@ export default function Home() {
         <SearchBox autoFocus />
       </div>
 
+      <p className="text-ink-2 mt-4 text-sm">
+        Not an SEC filer?{" "}
+        <Link href="/upload" className="text-ink font-medium underline">
+          Upload its financial statements
+        </Link>{" "}
+        and score them on the same scorecard.
+      </p>
+
       <section className="mt-16">
         <h2 className="text-ink-2 text-sm font-medium">
           Six borrowers that each break the scorecard in a different way

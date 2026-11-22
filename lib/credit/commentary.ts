@@ -9,7 +9,7 @@
 import type { AnnualPeriod } from "../sec/facts";
 import type { RatioSet } from "./ratios";
 import { seriesOf, trendOf } from "./ratios";
-import type { Assessment, PillarScore } from "./scorecard";
+import type { Assessment, DataSource, PillarScore } from "./scorecard";
 import { money, multiple, percent } from "../format";
 
 export interface Commentary {
@@ -41,7 +41,9 @@ export function buildCommentary(
   history: RatioSet[],
   periods: AnnualPeriod[],
   assessment: Assessment,
+  source: DataSource = "sec",
 ): Commentary {
+  const uploaded = source === "upload";
   const latest = history[history.length - 1];
   const latestPeriod = periods[periods.length - 1];
   const { grade } = assessment;
@@ -55,14 +57,14 @@ export function buildCommentary(
   const tier = grade.investmentGrade ? "investment grade" : "sub-investment grade";
   const headline = !assessment.graded
     ? `Not graded. ${assessment.noGradeReason}`
-    : `Indicative ${grade.grade} (${tier}) on ${periods.length} years of filed accounts.`;
+    : `Indicative ${grade.grade} (${tier}) on ${periods.length} years of ${uploaded ? "submitted" : "filed"} accounts.`;
 
   /* ------------------------------------------------------------- profile */
 
   const parts: string[] = [];
 
   parts.push(
-    `${name} filed revenue of ${money(latest.revenue)} for ${latest.label}` +
+    `${name} ${uploaded ? "reported" : "filed"} revenue of ${money(latest.revenue)} for ${latest.label}` +
       (sector ? `, operating in ${sector.toLowerCase()}` : "") +
       ".",
   );
@@ -84,14 +86,18 @@ export function buildCommentary(
     );
   } else if (latestPeriod.totalDebt !== null) {
     parts.push(
-      `Total debt stands at ${money(latestPeriod.totalDebt)}; leverage against EBITDA is not computable from the filed figures.`,
+      `Total debt stands at ${money(latestPeriod.totalDebt)}; leverage against EBITDA is not computable from the ${uploaded ? "submitted" : "filed"} figures.`,
     );
   }
 
   if (latest.ebitdaToInterest !== null) {
     parts.push(`EBITDA covers interest ${multiple(latest.ebitdaToInterest)}.`);
   } else if (latestPeriod.interestExpense === null) {
-    parts.push("No interest expense was tagged, so coverage could not be tested.");
+    parts.push(
+      uploaded
+        ? "No interest expense line was mapped, so coverage could not be tested."
+        : "No interest expense was tagged, so coverage could not be tested.",
+    );
   }
 
   if (levTrend.direction !== 0 && latest.debtToEbitda !== null) {
@@ -151,16 +157,26 @@ export function buildCommentary(
   }
   if (assessment.dataCoverage < 0.75) {
     concerns.push(
-      `Only ${percent(assessment.dataCoverage, 0)} of the scorecard had filed data behind it, so the grade rests on a partial picture.`,
+      `Only ${percent(assessment.dataCoverage, 0)} of the scorecard had ${uploaded ? "submitted" : "filed"} data behind it, so the grade rests on a partial picture.`,
     );
   }
 
   /* ----------------------------------------------------------- diligence */
 
   const diligence: string[] = [
-    "Pull the debt maturity schedule from the latest 10-K footnotes. The scorecard sees total debt, not when it comes due.",
+    uploaded
+      ? "Get the debt maturity schedule from the notes to the accounts. The scorecard sees total debt, not when it comes due."
+      : "Pull the debt maturity schedule from the latest 10-K footnotes. The scorecard sees total debt, not when it comes due.",
     "Read the covenant terms in the credit agreement. Headroom against the tested ratio matters more than the ratio itself.",
   ];
+
+  if (uploaded) {
+    // Self-submitted figures are the borrower's own claim. Nothing here has
+    // checked them against an auditor's opinion or a regulator's copy.
+    diligence.unshift(
+      "Establish what these statements are: audited, reviewed, compiled, or management accounts. The figures were supplied by the uploader and this tool has not verified them against any independent source.",
+    );
+  }
 
   if (latestPeriod.operatingLeaseLiability !== null && latestPeriod.totalDebt !== null) {
     const leaseShare = latestPeriod.operatingLeaseLiability / Math.max(latestPeriod.totalDebt, 1);

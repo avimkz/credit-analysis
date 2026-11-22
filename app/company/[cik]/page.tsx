@@ -2,8 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { buildCreditReport } from "@/lib/analysis";
 import { SearchBox } from "@/components/search-box";
-import { TrendExplorer, type TrendMetric } from "@/components/trend-explorer";
+import { TrendExplorer } from "@/components/trend-explorer";
+import { trendMetrics } from "@/lib/trend-metrics";
 import { PeerPanel } from "@/components/peer-panel";
+import { LendingPanel } from "@/components/lending-panel";
+import { lendingContextFrom } from "@/lib/lending/context";
 import {
   DeterminationStamp,
   HeadlineFigures,
@@ -35,68 +38,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   } catch {
     return { title: "Credit tear sheet" };
   }
-}
-
-/** Metrics offered in the trend explorer, with their scorecard bands attached. */
-function trendMetrics(report: Awaited<ReturnType<typeof buildCreditReport>>): TrendMetric[] {
-  const { ratios } = report;
-  const bandFor = (key: string) => {
-    for (const pillar of report.assessment.pillars) {
-      const m = pillar.metrics.find((x) => x.key === key);
-      if (!m) continue;
-      // Two rules only: the investment-grade-ish anchor and the weak anchor.
-      return [
-        { value: m.thresholds[2], label: "A band" },
-        { value: m.thresholds[4], label: "BB band" },
-      ];
-    }
-    return [];
-  };
-
-  return [
-    {
-      key: "debtToEbitda",
-      label: "Leverage",
-      kind: "x",
-      values: ratios.map((r) => r.debtToEbitda),
-      references: bandFor("debtToEbitda"),
-    },
-    {
-      key: "ebitdaToInterest",
-      label: "Coverage",
-      kind: "x",
-      values: ratios.map((r) => r.ebitdaToInterest),
-      references: bandFor("ebitdaToInterest"),
-    },
-    {
-      key: "ebitdaMargin",
-      label: "EBITDA margin",
-      kind: "percent",
-      values: ratios.map((r) => r.ebitdaMargin),
-      references: bandFor("ebitdaMargin"),
-    },
-    {
-      key: "fcfToDebt",
-      label: "FCF / debt",
-      kind: "percent",
-      values: ratios.map((r) => r.fcfToDebt),
-      references: bandFor("fcfToDebt"),
-    },
-    {
-      key: "currentRatio",
-      label: "Current ratio",
-      kind: "x",
-      values: ratios.map((r) => r.currentRatio),
-      references: bandFor("currentRatio"),
-    },
-    {
-      key: "revenue",
-      label: "Revenue",
-      kind: "currency",
-      values: ratios.map((r) => r.revenue),
-      references: [],
-    },
-  ];
 }
 
 export default async function CompanyPage({ params }: PageProps) {
@@ -235,6 +176,10 @@ export default async function CompanyPage({ params }: PageProps) {
 
       <section className="band mt-12 pt-9">
         <WrittenView report={report} />
+      </section>
+
+      <section className="band mt-12 pt-9">
+        <LendingPanel context={lendingContextFrom(report, displayName(profile.name))} />
       </section>
 
       <section className="band mt-12 pt-9">

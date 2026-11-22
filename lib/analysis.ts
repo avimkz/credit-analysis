@@ -2,21 +2,31 @@
 import { fetchCompanyProfile, type CompanyProfile } from "./sec/company";
 import { fetchFinancialHistory, type AnnualPeriod } from "./sec/facts";
 import { computeRatios, type RatioSet } from "./credit/ratios";
-import { assess, type Assessment } from "./credit/scorecard";
+import { assess, type Assessment, type DataSource } from "./credit/scorecard";
 import { profileForSic } from "./credit/sectors";
 import { buildCommentary, type Commentary } from "./credit/commentary";
 import { displayName } from "./format";
 
-export interface CreditReport {
-  profile: CompanyProfile;
+/**
+ * What every report section needs, whichever way the figures arrived. The
+ * scorecard, flags, written view and ratio table render from this alone.
+ */
+export interface ScoredReport {
+  source: DataSource;
   periods: AnnualPeriod[];
   ratios: RatioSet[];
   assessment: Assessment;
   commentary: Commentary;
+  generatedAt: string;
+}
+
+/** A report built from a filer's SEC EDGAR submissions. */
+export interface CreditReport extends ScoredReport {
+  source: "sec";
+  profile: CompanyProfile;
   /** Lines no candidate tag could supply, surfaced for transparency. */
   unresolved: string[];
   tagsUsed: Record<string, string>;
-  generatedAt: string;
 }
 
 export async function buildCreditReport(cik: string): Promise<CreditReport> {
@@ -51,6 +61,7 @@ export async function buildCreditReport(cik: string): Promise<CreditReport> {
   );
 
   return {
+    source: "sec",
     profile,
     periods: history.periods,
     ratios,

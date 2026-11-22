@@ -89,6 +89,43 @@ The thresholds are informed judgement about where agency medians sit by sector, 
 
 A borrower misclassified by its SIC code gets the wrong thresholds, which is why the calibration is printed on the tear sheet rather than applied silently. SIC is assigned by EDGAR and reflects how the SEC classifies the registrant, not how an analyst would.
 
+## Companies that do not file with the SEC
+
+`/upload` scores a company's own financial statements on the same scorecard. Drop in an Excel workbook or a CSV with line items down the left and one column per year, and it reads the income statement, balance sheet and cash flow, whether they sit on one sheet or three tabs. There is a sample company at `public/sample-statements.csv` that doubles as a template.
+
+Everything happens in the browser. The file is parsed client-side and the scorecard is plain arithmetic, so the statements never reach the server and nothing is stored. The only request the page makes is the peer lookup, and that sends tickers, not figures.
+
+Reading the file is easy. Knowing which row is which is not. XBRL gives every number a tag, but a spreadsheet gives it whatever the preparer typed, and "Total liabilities" sits one row above "Total liabilities and equity". So nothing is scored until the uploader has seen a mapping step that shows, for every line the scorecard uses, the row it came from and the figures it produced:
+
+- A row whose label matches a known synonym exactly is mapped and marked as matched. One that only starts with a synonym is mapped as a guess and marked for checking. Anything looser is left blank for the uploader.
+- Debt lines can take several rows and sum them, because a revolver and the current portion of a term loan are usually separate rows.
+- A company with no borrowings has to say so with a checkbox. Otherwise unmapped debt stays unknown and the grade is withheld, for the same reason Ford's is.
+- Tie-outs run live as the mapping changes: assets against liabilities plus equity, revenue less cost of sales against gross profit, current totals against totals. A balance sheet that does not balance is the most reliable sign the wrong "Total" row was picked.
+
+Columns headed as a budget, forecast or with a trailing E (`2025E`) are dropped, since only reported results should be scored. The units note ("in thousands", "USD millions", "$000") is read from the top of the sheet and can be overridden, because getting it wrong moves every figure by a factor of a thousand while the ratios stay put. Only the scale pillar and the dollar amounts give it away, which makes it easy to miss.
+
+One problem only showed up in testing. A workbook whose balance sheet is dated 31 March 2024 and whose cash flow tab is headed just "2024" put the two a fiscal year apart, so every ratio mixing them was wrong. Bare years now borrow the year end dated elsewhere in the file, and the page says it did.
+
+There is no SIC code, so the uploader picks the sector calibration. The written view says "reported" where the EDGAR version says "filed", and its first diligence item asks what kind of statements these are: audited, reviewed, compiled, or management accounts. The tool cannot tell, and a borrower's own numbers deserve that question before anything else.
+
+Not handled yet: PDF statements, old `.xls` workbooks (re-save as `.xlsx`), quarterly or trailing-twelve-month figures, and any way to save a result or share it with a lender. That last one needs accounts and storage, and is a different product decision from scoring.
+
+## The lending agent
+
+Below the written view on both report pages is an optional lending recommendation. The analyst gives a base rate and, if they have them, a requested amount and a purpose. An agent running on Claude (`claude-opus-5-5`) comes back with a decision, a facility size and structure, pricing, the payment schedule, covenants, conditions, risks, a stress result, and questions to put to the borrower.
+
+This is the one place the app uses a language model, and it is set up so the model never does arithmetic. It works through four calculators in `lib/lending/tools.ts`: debt capacity under leverage, interest cover and DSCR limits; pricing from a grade-based grid; a year-by-year repayment schedule; and a stress test. It has to quote their results, and every call it made is listed under the recommendation with its inputs and outputs. The model chooses which structures to try and writes the reasoning. The numbers come from code.
+
+Things to know before relying on it:
+
+- The pricing grid in `tools.ts` is a placeholder. The spreads are set roughly where senior bank loans of each grade tend to price, and they need replacing with your own book's grid. Uploaded statements get 25 bps added for being unverified.
+- DSCR counts the borrower's existing interest but not repayments on its existing debt, because neither the filings nor a typical upload shows a repayment schedule. The schedule output says so, and the DSCR it reports is higher than the real one by that amount.
+- Running it sends the report's figures to Anthropic's API. For an uploaded file that is the only time anything leaves the browser, and the button says so. The app stores nothing.
+- You need `ANTHROPIC_API_KEY` in `.env.local`. Without it the panel shows the setup error instead of a result.
+- A run is several model turns at high effort. Expect a minute or two, with token cost depending on how many structures it tries.
+
+The agent loop is in `lib/lending/agent.ts` and runs on the Messages API directly. A private company's statements are confidential and the job is one report, so nothing here needs a hosted agent session or a stored transcript.
+
 ## Known limits
 
 The scorecard still computes a financial risk profile only. Business position, management, country risk, group support and parent-subsidiary linkage are all absent, and they are most of what separates a BBB from an A at the top of the scale.
@@ -112,9 +149,11 @@ Other gaps worth knowing about:
 app/
   page.tsx                  search and starting points
   company/[cik]/page.tsx    the tear sheet
+  upload/page.tsx           scoring uploaded statements
   api/search                ticker and name lookup
   api/company/[cik]         full assessment as JSON
   api/peers                 batch scorecard for comparables
+  api/lending-agent         streams the lending agent's run
 lib/
   sec/client.ts             throttled, cached SEC fetch
   sec/concepts.ts           candidate tag lists per financial line
@@ -124,9 +163,19 @@ lib/
   credit/scorecard.ts       scoring, notching, grade bands
   credit/sectors.ts         per-sector thresholds and weights
   credit/commentary.ts      generated written view
+  upload/parse.ts           Excel and CSV to rows by fiscal year
+  upload/lines.ts           statement lines and their usual labels
+  upload/mapping.ts         auto-mapping and tie-out checks
+  upload/report.ts          mapped rows to the scorecard
+  lending/context.ts        the report slice the agent sees
+  lending/tools.ts          capacity, pricing, schedule, stress calculators
+  lending/agent.ts          the Claude tool-use loop
 components/
   charts.tsx                SVG primitives
   tear-sheet.tsx            report sections
+  upload-flow.tsx           upload, mapping and checks
+  upload-report.tsx         tear sheet for uploaded statements
+  lending-panel.tsx         runs the agent, renders its recommendation
 ```
 
 Responses are cached on disk under `.cache/sec` for 12 hours, since filings change at most daily. Delete that directory to force a refetch. Requests are serialized to roughly 6 per second against SEC's published ceiling of 10.

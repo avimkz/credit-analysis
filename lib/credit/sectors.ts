@@ -404,6 +404,13 @@ export function profileForSic(sic: string | number | null | undefined): SectorPr
   });
 }
 
+/** Every profile, generalist first, for an analyst to choose from by hand. */
+export const ALL_PROFILES: SectorProfile[] = [GENERALIST, ...SECTOR_PROFILES];
+
+export function profileById(id: string | null | undefined): SectorProfile {
+  return ALL_PROFILES.find((p) => p.id === id) ?? GENERALIST;
+}
+
 /* ------------------------------------------------------------ application */
 
 /**
