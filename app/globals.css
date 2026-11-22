@@ -1,0 +1,181 @@
+@import "tailwindcss";
+
+/*
+ * Chart and surface tokens. Dark mode is a selected set of steps against the
+ * dark surface, not an inversion of the light one. Values come from the
+ * validated reference palette; both the OS setting and an explicit
+ * data-theme stamp are honoured, with the stamp winning either way.
+ */
+:root {
+  color-scheme: light;
+
+  --surface: #fcfcfb;
+  --plane: #f9f9f7;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --baseline: #c3c2b7;
+  --line: rgba(11, 11, 11, 0.1);
+
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --success-text: #006300;
+
+  /* The determination block. Darkest step of the palette's own blue ramp, so
+     the page anchor and the chart series are harmonious by construction. */
+  --stamp: #0d366b;
+  --stamp-edge: #184f95;
+  --stamp-ink: #f4f7fd;
+  --stamp-ink-2: #9ec5f4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+
+    --surface: #1a1a19;
+    --plane: #0d0d0d;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --baseline: #383835;
+    --line: rgba(255, 255, 255, 0.1);
+
+    --s1: #3987e5;
+    --s2: #d95926;
+    --s3: #199e70;
+
+    --success-text: #0ca30c;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface: #1a1a19;
+  --plane: #0d0d0d;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --baseline: #383835;
+  --line: rgba(255, 255, 255, 0.1);
+
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+
+  --success-text: #0ca30c;
+}
+
+/* `inline` keeps these as var() references so the dark values swap at runtime. */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-plane: var(--plane);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-grid: var(--grid);
+  --color-baseline: var(--baseline);
+  --color-line: var(--line);
+
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+
+  --color-good: var(--good);
+  --color-warning: var(--warning);
+  --color-serious: var(--serious);
+  --color-critical: var(--critical);
+  --color-success-text: var(--success-text);
+  --color-stamp: var(--stamp);
+  --color-stamp-edge: var(--stamp-edge);
+  --color-stamp-ink: var(--stamp-ink);
+  --color-stamp-ink-2: var(--stamp-ink-2);
+
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--plane);
+  color: var(--ink);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Columns of figures align; standalone display numbers stay proportional. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Document flow is hairline-separated bands rather than a grid of identical
+ * cards. A band is a tier of derivation, so the rule between two of them
+ * carries meaning: everything below is derived from what sits above.
+ */
+.band {
+  border-top: 1px solid var(--line);
+}
+
+.band:first-of-type {
+  border-top: 0;
+}
+
+/* Prose gets the serif and a measure under 80 characters. */
+.prose-credit {
+  font-family: var(--font-source-serif), Georgia, serif;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  max-width: 68ch;
+}
+
+/* Machine identifiers only: CIK, accession numbers, XBRL tags. */
+.ident {
+  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-size: 0.8125rem;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * One motion moment in the whole interface: the determination settling in.
+ * Everything else is static.
+ */
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.stamp-in {
+  animation: stamp-in 320ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+/* Keyboard focus must stay visible on every interactive element. */
+:where(a, button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--s1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
