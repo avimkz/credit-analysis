@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { UploadFlow } from "@/components/upload-flow";
+import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: "Score submitted statements",
@@ -15,14 +16,13 @@ export const metadata: Metadata = {
 export default function UploadPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 pb-24">
-      <header className="flex flex-wrap items-center justify-between gap-4 py-5 print:hidden">
-        <Link href="/" className="text-ink text-sm font-semibold tracking-[-0.01em]">
-          Credit tear sheet
-        </Link>
-        <Link href="/" className="text-ink-2 text-sm underline">
-          Look up a public company instead
-        </Link>
-      </header>
+      <div className="print:hidden">
+        <SiteHeader>
+          <Link href="/" className="header-cta">
+            Search public companies <span aria-hidden="true">↗</span>
+          </Link>
+        </SiteHeader>
+      </div>
 
       <section className="border-line border-t pt-8">
         <h1 className="text-ink max-w-2xl text-[2rem] leading-[1.1] font-semibold tracking-[-0.025em]">

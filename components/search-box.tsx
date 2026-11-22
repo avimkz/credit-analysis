@@ -11,7 +11,13 @@ interface Result {
   exchange?: string;
 }
 
-export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
+export function SearchBox({
+  autoFocus = false,
+  inputId,
+}: {
+  autoFocus?: boolean;
+  inputId?: string;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
@@ -88,6 +94,7 @@ export function SearchBox({ autoFocus = false }: { autoFocus?: boolean }) {
   return (
     <div ref={boxRef} className="relative w-full">
       <input
+        id={inputId}
         type="text"
         value={query}
         autoFocus={autoFocus}

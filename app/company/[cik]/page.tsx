@@ -17,6 +17,7 @@ import {
   SourcesPanel,
 } from "@/components/tear-sheet";
 import { compactDate, displayName } from "@/lib/format";
+import { SiteHeader } from "@/components/site-header";
 
 export const revalidate = 3600;
 
@@ -86,14 +87,13 @@ export default async function CompanyPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-6xl px-6 pb-24">
-      <header className="flex flex-wrap items-center justify-between gap-4 py-5">
-        <Link href="/" className="text-ink text-sm font-semibold tracking-[-0.01em]">
-          Credit tear sheet
-        </Link>
-        <div className="w-full max-w-sm sm:w-80">
-          <SearchBox />
-        </div>
-      </header>
+      <div>
+        <SiteHeader>
+          <div className="w-full max-w-sm sm:w-80">
+            <SearchBox />
+          </div>
+        </SiteHeader>
+      </div>
 
       {/* Determination and identity, side by side. */}
       <section className="border-line grid gap-7 border-t pt-8 lg:grid-cols-[minmax(260px,320px)_1fr]">

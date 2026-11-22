@@ -30,9 +30,9 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "Credit tear sheet",
+  title: "Credit analysis",
   description:
-    "Corporate credit assessment built from SEC filings: scorecard, ratios, and the filings behind them.",
+    "An evidence-first corporate credit analysis built from SEC filings, scorecards, and source-linked financials.",
 };
 
 export default function RootLayout({
